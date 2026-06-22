@@ -1,0 +1,187 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  messages:
+    basename: error
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        - id: auth-service-login
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/auth/login
+          filters:
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 5
+                redis-rate-limiter.burstCapacity: 5
+                redis-rate-limiter.requestedTokens: 1
+                key-resolver: "#{@ipKeyResolver}"
+
+        - id: auth-service
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/auth/**
+
+        - id: auth-files
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/files/**
+
+        - id: wallet-service
+          uri: lb://wallet-service
+          predicates:
+            - Path=/api/wallets/**
+
+        - id: scheduled-transfers-route
+          uri: lb://wallet-service
+          predicates:
+            - Path=/api/wallets/*/scheduled-transfers/**
+          filters:
+            - RewritePath=/api/wallets/(?<segment>.*), /api/wallets/${segment}
+
+        - id: ledger-service
+          uri: lb://ledger-service
+          predicates:
+            - Path=/api/ledger/**
+
+        - id: trade-service
+          uri: lb://trade-service
+          predicates:
+            - Path=/api/trades/**
+
+        - id: notification-service
+          uri: lb://notification-service
+          predicates:
+            - Path=/api/notifications/**
+
+        - id: ai-service
+          uri: lb://ai-service
+          predicates:
+            - Path=/api/ai/**
+
+        - id: fraud-service
+          uri: lb://fraud-service
+          predicates:
+            - Path=/api/fraud/**
+
+        - id: websocket-fraud
+          uri: lb://fraud-service
+          predicates:
+            - Path=/ws/fraud/**
+
+        - id: websocket-trades
+          uri: lb://trade-service
+          predicates:
+            - Path=/ws/trades/**
+
+        - id: websocket-notifications
+          uri: lb://notification-service
+          predicates:
+            - Path=/ws/notifications/**
+
+        - id: auth-docs
+          uri: lb://auth-service
+          predicates:
+            - Path=/v3/api-docs/auth
+          filters:
+            - RewritePath=/v3/api-docs/auth, /v3/api-docs
+
+        - id: wallet-docs
+          uri: lb://wallet-service
+          predicates:
+            - Path=/v3/api-docs/wallet
+          filters:
+            - RewritePath=/v3/api-docs/wallet, /v3/api-docs
+
+        - id: ledger-docs
+          uri: lb://ledger-service
+          predicates:
+            - Path=/v3/api-docs/ledger
+          filters:
+            - RewritePath=/v3/api-docs/ledger, /v3/api-docs
+
+        - id: trade-docs
+          uri: lb://trade-service
+          predicates:
+            - Path=/v3/api-docs/trade
+          filters:
+            - RewritePath=/v3/api-docs/trade, /v3/api-docs
+
+        - id: fraud-docs
+          uri: lb://fraud-service
+          predicates:
+            - Path=/v3/api-docs/fraud
+          filters:
+            - RewritePath=/v3/api-docs/fraud, /v3/api-docs
+
+        - id: ai-docs
+          uri: lb://ai-service
+          predicates:
+            - Path=/v3/api-docs/ai
+          filters:
+            - RewritePath=/v3/api-docs/ai, /v3/api-docs
+
+        - id: notification-docs
+          uri: lb://notification-service
+          predicates:
+            - Path=/v3/api-docs/notification
+          filters:
+            - RewritePath=/v3/api-docs/notification, /v3/api-docs
+
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+
+
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoint:
+    health:
+      show-details: always
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+
+springdoc:
+  swagger-ui:
+    urls:
+      - name: Auth Service
+        url: /v3/api-docs/auth
+      - name: Wallet Service
+        url: /v3/api-docs/wallet
+      - name: Ledger Service
+        url: /v3/api-docs/ledger
+      - name: Trade Service
+        url: /v3/api-docs/trade
+      - name: Fraud Service
+        url: /v3/api-docs/fraud
+      - name: AI Service
+        url: /v3/api-docs/ai
+      - name: Notification Service
+        url: /v3/api-docs/notification
+
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%logger{36}] - %msg%n"

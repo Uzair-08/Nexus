@@ -1,0 +1,43 @@
+# Environment files (contain real secrets - never commit)
+.env
+.env.local
+.env.production
+.env.development
+infrastructure/.env
+
+# Java / Maven / Spring Boot
+target/
+*.class
+*.jar
+*.war
+*.ear
+.mvn/
+!.mvn/wrapper/
+!.mvn/wrapper/maven-wrapper.jar
+
+# Node / React
+node_modules/
+dist/
+build/
+.vite/
+react ui/node_modules/
+react ui/dist/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.suo
+*.user
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Docker volumes (local data)
+postgres-data/
+redis-data/
