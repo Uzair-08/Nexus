@@ -114,11 +114,11 @@ export default function TradesPage() {
     try {
       let data;
       if (tab === 'open') {
-        data = await api.getOpenTrades(pg, 100, fs, fb, 'DIRECT');
+        data = await api.getOpenTrades(pg, PAGE_SIZE, fs, fb, 'DIRECT');
         setTrades(data.content || []);
         setTotalPages(data.totalPages || 0);
       } else if (tab === 'my') {
-        data = await api.getMyTrades(pg, 100);
+        data = await api.getMyTrades(pg, PAGE_SIZE);
         // In MyTrades, show only DIRECT type trades
         setTrades((data.content || []).filter(t => t.tradeType === 'DIRECT'));
         setTotalPages(data.totalPages || 0);
@@ -648,7 +648,7 @@ export default function TradesPage() {
             )}
           </AnimatePresence>
           {totalPages > 1 && (
-            <PaginationBar page={page} totalPages={totalPages} onPage={pg => loadTrades(tab, pg)} />
+            <PaginationBar page={page} totalPages={totalPages} onPage={pg => loadTrades(pg)} />
           )}
           </div>
         </div>

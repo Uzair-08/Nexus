@@ -5,7 +5,7 @@ import { useToast } from '../context/ToastContext';
 
 const CURRENCY_ICONS = {
   USD: '$', EUR: '€', GBP: '£', JPY: '¥', INR: '₹',
-  BTC: '₿',   ETH: 'Ξ',   AUD: 'A$', CAD: 'C$', CHF: 'CHF',
+  AUD: 'A$', CAD: 'C$', CHF: 'CHF',
   CNY: '¥', HKD: 'HK$', NZD: 'NZ$', SEK: 'kr', KRW: '₩',
   SGD: 'S$', NOK: 'kr', MXN: '$', RUB: '₽', ZAR: 'R',
   TRY: '₺', BRL: 'R$', AED: 'د.إ', SAR: '﷼', MYR: 'RM',

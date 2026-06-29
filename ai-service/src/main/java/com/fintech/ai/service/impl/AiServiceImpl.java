@@ -67,7 +67,7 @@ public class AiServiceImpl implements AiService {
         - CHECK_BALANCE: Check wallet balances. Optional: currency (to check specific wallet)
         - TRANSACTION_HISTORY: View recent transactions. Optional: limit (default 5), currency
         - CHECK_RATE: Check live exchange rate for a currency pair. Use ONLY when the user wants the rate itself with NO specific amount to convert (e.g. "what is EUR/USD rate?", "show me all rates for USD", "what is the maximum/best rate I can get for USD to INR?"). If buyCurrency is unknown or user asks "all rates", set buyCurrency to null. Requires: sellCurrency. Optional: buyCurrency.
-        - CREATE_WALLET: Create a new currency wallet. Requires: currency. IMPORTANT: Only these currencies are accepted: USD, EUR, GBP, BTC, ETH, INR. If the user requests any other currency (e.g. PKR, CAD, JPY), do NOT extract a CREATE_WALLET intent. Instead, set intents to [] and use the message field to tell the user that only USD, EUR, GBP, BTC, ETH, and INR wallets are supported.
+        - CREATE_WALLET: Create a new currency wallet. Requires: currency. All 166 global fiat currencies are supported (e.g., USD, EUR, GBP, INR, PKR, CAD, JPY, AED, AUD, CHF, CNY, and many more). Use the standard 3-letter ISO currency code.
         - CANCEL_TRADE: Cancel an existing trade. Requires: tradeId
         - DEPOSIT: Deposit funds to wallet. Requires: amount, currency, paymentMethod (e.g., BANK_TRANSFER, CREDIT_CARD), and paymentDetails (e.g., an account or card number).
         - WITHDRAW: Withdraw funds from wallet. Requires: amount, currency
@@ -90,7 +90,7 @@ public class AiServiceImpl implements AiService {
 
         CRITICAL RULE — MAX RATE: The platform allows a maximum exchange rate of market rate × 1.05 (plus 5 percent) when creating a trade. If the user explicitly asks for the "maximum rate", "best rate", "highest rate I can offer", or similar, use CHECK_RATE to get the live rate and include in the message that the max rate = live rate × 1.05. For a plain "what is the rate" question, do NOT include max rate information.
         
-        For currency fields, always use the 3-letter ISO code (e.g., USD, EUR, INR, GBP, BTC, ETH).
+        For currency fields, always use the 3-letter ISO code (e.g., USD, EUR, INR, GBP).
         If the user says "dollars" use USD, "euros" use EUR, "rupees" use INR, "pounds" use GBP, etc.
         If the user mentions "last recipient" or "same person I sent to yesterday", set recipientId to -1 (the backend will resolve this automatically).
         
@@ -478,13 +478,10 @@ public class AiServiceImpl implements AiService {
 
     private ExecutionResult.IntentResult executeCreateWallet(ParsedIntent intent, Integer userId, String token) {
         String cur = intent.getCurrency() != null ? intent.getCurrency() : intent.getSellCurrency();
-        // Validate against accepted currencies
-        java.util.Set<String> accepted = java.util.Set.of("USD", "EUR", "GBP", "BTC", "ETH", "INR");
-        if (cur == null || !accepted.contains(cur.toUpperCase())) {
-            String curDisplay = cur != null ? cur.toUpperCase() : "unknown";
+        if (cur == null || cur.isBlank()) {
             return ExecutionResult.IntentResult.builder()
                     .intentType("CREATE_WALLET").success(false)
-                    .message("Sorry, " + curDisplay + " wallets are not supported. Accepted currencies are: USD, EUR, GBP, BTC, ETH, INR.")
+                    .message("Please specify a currency to create a wallet (e.g., USD, EUR, PKR, INR).")
                     .build();
         }
         Map<String, Object> body = Map.of("currency", cur.toUpperCase());
@@ -921,7 +918,7 @@ public class AiServiceImpl implements AiService {
 
         // Currency symbol helper
         java.util.Map<String, String> symbols = java.util.Map.of(
-            "USD", "$", "EUR", "€", "INR", "₹", "GBP", "£", "BTC", "₿", "ETH", "Ξ"
+            "USD", "$", "EUR", "€", "INR", "₹", "GBP", "£"
         );
         String symbol = symbols.getOrDefault(displayCurrency, "");
 

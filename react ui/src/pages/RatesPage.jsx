@@ -13,11 +13,13 @@ export default function RatesPage() {
   const [selectedCurrency, setSelectedCurrency] = useState(null);
   const [timeRange, setTimeRange] = useState('7d');
   const [trendData, setTrendData] = useState([]);
+  const [currentPage, setCurrentPage] = useState(1);
   const toast = useToast();
 
-  const bases = ['USD', 'EUR', 'GBP', 'INR', 'JPY', 'BTC', 'CHF', 'AUD', 'CAD'];
+  const PAGE_SIZE = 24;
+  const bases = ['USD', 'EUR', 'GBP', 'INR', 'JPY', 'CHF', 'AUD', 'CAD'];
 
-  useEffect(() => { loadRates(); }, [base]);
+  useEffect(() => { setCurrentPage(1); loadRates(); }, [base]);
 
   useEffect(() => {
     if (selectedCurrency && rates[selectedCurrency]) {
@@ -127,6 +129,28 @@ export default function RatesPage() {
       return code.toLowerCase().includes(q) || (api.currName(code) || '').toLowerCase().includes(q);
     });
 
+  // ── Pagination (24 per page) ──
+  const totalPages = Math.max(1, Math.ceil(filteredRates.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedRates = filteredRates.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const showingFrom = filteredRates.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
+  const showingTo = Math.min(safePage * PAGE_SIZE, filteredRates.length);
+
+  // page numbers: up to 5 centered on current, with ellipsis sentinels (-1)
+  const pageNumbers = (() => {
+    if (totalPages <= 7) return Array.from({ length: totalPages }, (_, i) => i + 1);
+    const out = [1];
+    let lo = Math.max(2, safePage - 1);
+    let hi = Math.min(totalPages - 1, safePage + 1);
+    if (safePage <= 3) { lo = 2; hi = 4; }
+    if (safePage >= totalPages - 2) { lo = totalPages - 3; hi = totalPages - 1; }
+    if (lo > 2) out.push(-1);
+    for (let i = lo; i <= hi; i++) out.push(i);
+    if (hi < totalPages - 1) out.push(-1);
+    out.push(totalPages);
+    return out;
+  })();
+
   const cardVariants = {
     hidden: { opacity: 0, y: 20, scale: 0.94 },
     show:   { opacity: 1, y: 0,  scale: 1,    transition: { type: 'spring', stiffness: 300, damping: 26 } },
@@ -168,7 +192,7 @@ export default function RatesPage() {
             className="input-glow pl-9"
             placeholder="Search currency (e.g. EUR, Rupee)..."
             value={search}
-            onChange={e => setSearch(e.target.value)}
+            onChange={e => { setSearch(e.target.value); setCurrentPage(1); }}
           />
         </div>
 
@@ -266,13 +290,15 @@ export default function RatesPage() {
       {loading ? (
         <div className="page-loader"><div className="spinner" /></div>
       ) : filteredRates.length ? (
+        <>
         <motion.div
+          key={safePage}
           className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3"
           variants={{ hidden: {}, show: { transition: { staggerChildren: 0.04 } } }}
           initial="hidden"
           animate="show"
         >
-          {filteredRates.map(([code, value]) => {
+          {paginatedRates.map(([code, value]) => {
             const color = getAccentColor(code);
             const isSmallNum = parseFloat(value) < 0.01;
             const precision = ['JPY', 'KRW', 'IDR', 'VND'].includes(code) ? 2 : 6;
@@ -329,6 +355,61 @@ export default function RatesPage() {
             );
           })}
         </motion.div>
+
+        {/* ── Pagination ── */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, marginTop: 18 }}>
+          <div style={{ fontSize: 12, color: '#6b7280' }}>
+            Showing {showingFrom}–{showingTo} of {filteredRates.length} currencies
+          </div>
+          {totalPages > 1 && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
+              <button
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                disabled={safePage === 1}
+                style={{
+                  padding: '6px 12px', fontSize: 13, borderRadius: 8, cursor: safePage === 1 ? 'not-allowed' : 'pointer',
+                  background: 'transparent', color: '#9ca3af', border: '0.5px solid #ffffff18',
+                  opacity: safePage === 1 ? 0.4 : 1,
+                }}
+              >
+                Prev
+              </button>
+
+              {pageNumbers.map((n, i) =>
+                n === -1 ? (
+                  <span key={`e${i}`} style={{ padding: '6px 6px', fontSize: 13, color: '#6b7280' }}>…</span>
+                ) : (
+                  <button
+                    key={n}
+                    onClick={() => setCurrentPage(n)}
+                    style={{
+                      padding: '6px 12px', fontSize: 13, borderRadius: 8, cursor: 'pointer', minWidth: 38,
+                      fontWeight: n === safePage ? 500 : 400,
+                      background: n === safePage ? '#f5c842' : 'transparent',
+                      color: n === safePage ? '#1a1a1a' : '#9ca3af',
+                      border: n === safePage ? 'none' : '0.5px solid #ffffff18',
+                    }}
+                  >
+                    {n}
+                  </button>
+                )
+              )}
+
+              <button
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                disabled={safePage === totalPages}
+                style={{
+                  padding: '6px 12px', fontSize: 13, borderRadius: 8, cursor: safePage === totalPages ? 'not-allowed' : 'pointer',
+                  background: 'transparent', color: '#9ca3af', border: '0.5px solid #ffffff18',
+                  opacity: safePage === totalPages ? 0.4 : 1,
+                }}
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </div>
+        </>
       ) : (
         <motion.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }}

@@ -155,6 +155,12 @@ export default function SendPage() {
     setStep(1);
   };
 
+  const handleSelectRecipient = (r) => {
+    setFoundUser({ id: r.id, fullName: r.name, email: r.email });
+    setSearchQuery(r.email || r.id.toString());
+    setStep(2);
+  };
+
   const selectedWallet = wallets.find(w => w.id.toString() === selectedWalletId);
   const isInsufficient = selectedWallet && amount && parseFloat(amount) > selectedWallet.availableBalance;
 
@@ -434,7 +440,7 @@ export default function SendPage() {
               <div className="overflow-y-auto flex-1 pr-2" style={{ scrollbarWidth: 'thin', scrollbarColor: '#fcd535 #1e2a3a' }}>
                 <div className="flex flex-col">
                   {recentRecipients.filter(r => r.id !== user?.id).slice(0, 10).map((r, i) => (
-                    <div key={i} className="flex items-center justify-between py-3 border-b last:border-b-0 cursor-pointer hover:bg-slate-800/50 transition-colors" style={{ borderColor: '#1e2a3a' }} onClick={() => { setSearchMethod('id'); setSearchQuery(r.id); handleSearch({preventDefault:()=>null}); }}>
+                    <div key={i} className="flex items-center justify-between py-3 border-b last:border-b-0 cursor-pointer hover:bg-slate-800/50 transition-colors" style={{ borderColor: '#1e2a3a' }} onClick={() => handleSelectRecipient(r)}>
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs text-black" style={{ background: '#fcd535' }}>{r.initial}</div>
                         <div>

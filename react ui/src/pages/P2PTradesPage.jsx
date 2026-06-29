@@ -122,7 +122,7 @@ export default function P2PTradesPage() {
     setLoading(true);
     try {
       if (tab === 'open') {
-        const data = await api.getOpenTrades(pg, 100, fs, fb, 'ESCROW');
+        const data = await api.getOpenTrades(pg, PAGE_SIZE, fs, fb, 'ESCROW');
         const filtered = data.content || [];
         setTrades(filtered);
         setTotalPages(data.totalPages || 0);
@@ -677,7 +677,7 @@ export default function P2PTradesPage() {
             )}
           </AnimatePresence>
           {totalPages > 1 && (
-            <PaginationBar page={page} totalPages={totalPages} onPage={pg => loadTrades(tab, pg)} />
+            <PaginationBar page={page} totalPages={totalPages} onPage={pg => loadTrades(pg)} />
           )}
           </div>
         </div>

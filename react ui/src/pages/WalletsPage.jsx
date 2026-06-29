@@ -10,7 +10,7 @@ import DepositModal from '../components/DepositModal';
 
 const CURRENCY_ICONS = {
   USD: '$', EUR: '€', GBP: '£', JPY: '¥', INR: '₹',
-  BTC: '₿',   ETH: 'Ξ',   AUD: 'A$', CAD: 'C$', CHF: 'CHF',
+  AUD: 'A$', CAD: 'C$', CHF: 'CHF',
   CNY: '¥', HKD: 'HK$', NZD: 'NZ$', SEK: 'kr', KRW: '₩',
   SGD: 'S$', NOK: 'kr', MXN: '$', RUB: '₽', ZAR: 'R',
   TRY: '₺', BRL: 'R$', AED: 'د.إ', SAR: '﷼', MYR: 'RM',
@@ -399,13 +399,13 @@ export default function WalletsPage() {
           
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>
-              Destination {['BTC', 'ETH'].includes(withdrawModal.modalData?.currency) ? 'Address' : 'Bank Account'}
+              Destination Bank Account
             </label>
             <input
               id="withdraw-dest"
               name="dest"
-              type="text" 
-              placeholder={['BTC', 'ETH'].includes(withdrawModal.modalData?.currency) ? "e.g. 0x123...abc" : "Enter IBAN or account number"}
+              type="text"
+              placeholder="Enter IBAN or account number"
               className="modal-input-glow text-sm font-mono"
               onChange={() => document.getElementById('dest-error').textContent = ''}
             />

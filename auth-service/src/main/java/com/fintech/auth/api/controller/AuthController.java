@@ -5,6 +5,8 @@ import com.fintech.auth.entity.User;
 import com.fintech.auth.event.AuditEvent;
 import com.fintech.auth.service.JwtService;
 import com.fintech.auth.service.UserService;
+import com.fintech.auth.repository.UserRepository;
+import com.fintech.auth.enums.KycStatus;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -18,6 +20,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import org.springframework.data.redis.core.StringRedisTemplate;
 import com.fintech.auth.entity.LoginHistory;
@@ -27,7 +30,12 @@ import com.fintech.auth.repository.UserSessionRepository;
 import com.warrenstrange.googleauth.GoogleAuthenticator;
 import jakarta.servlet.http.HttpServletRequest;
 
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
@@ -46,6 +54,7 @@ public class AuthController {
     private final StringRedisTemplate redisTemplate;
     private final LoginHistoryRepository loginHistoryRepo;
     private final UserSessionRepository userSessionRepo;
+    private final UserRepository userRepository;
     private final GoogleAuthenticator gAuth = new GoogleAuthenticator();
 
     private void recordLogin(User user, HttpServletRequest req, String status, String token) {
@@ -204,5 +213,37 @@ public class AuthController {
     @Operation(summary = "Search user by ID or Email")
     public ResponseEntity<UserSearchResponse> searchUsers(@RequestParam String query) {
         return ResponseEntity.ok(userService.searchUser(query));
+    }
+
+    @PostMapping("/profile/kyc")
+    @Operation(summary = "Submit KYC document")
+    public ResponseEntity<Map<String, String>> submitKyc(@AuthenticationPrincipal UserDetails userDetails,
+                                                         @RequestParam("file") MultipartFile file) {
+        User user = (User) userDetails;
+        try {
+            String uploadDir = "uploads/kyc";
+            File dir = new File(uploadDir);
+            if (!dir.exists()) dir.mkdirs();
+
+            String ext = "";
+            String original = file.getOriginalFilename();
+            if (original != null && original.contains(".")) {
+                ext = original.substring(original.lastIndexOf('.'));
+            }
+            String filename = "kyc_" + user.getId() + "_" + UUID.randomUUID() + ext;
+            Path dest = Paths.get(uploadDir, filename);
+            Files.copy(file.getInputStream(), dest);
+
+            user.setKycDocumentPath(dest.toString());
+            user.setKycStatus(KycStatus.PENDING);
+            userRepository.save(user);
+
+            log.info("KYC_SUBMITTED | userId={}", user.getId());
+            return ResponseEntity.ok(Map.of("message", "KYC document submitted", "status", "PENDING"));
+        } catch (Exception e) {
+            log.error("KYC_UPLOAD_FAILED | userId={} | error={}", user.getId(), e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("message", "Failed to save document", "status", "ERROR"));
+        }
     }
 }

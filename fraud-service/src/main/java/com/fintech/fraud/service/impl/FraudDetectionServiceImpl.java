@@ -91,13 +91,6 @@ public class FraudDetectionServiceImpl implements FraudDetectionService {
     @Transactional
     public void handleTradeSettled(TradeSettledEvent event) {
         log.info("FRAUD_CHECK | TRADE_SETTLED | tradeId={}", event.getTradeId());
-        
-        UserRiskProfile sellerProfile = getOrCreateProfile(event.getSellerId());
-        
-        if (!sellerProfile.getIsFrozen()) {
-            checkRateManipulation(sellerProfile, event);
-            profileRepository.save(sellerProfile);
-        }
 
         UserRiskProfile buyerProfile = getOrCreateProfile(event.getBuyerId());
         if (!buyerProfile.getIsFrozen()) {
@@ -196,31 +189,6 @@ public class FraudDetectionServiceImpl implements FraudDetectionService {
                 triggerAlert(profile, "ESCALATING_SIZES", "HIGH", 
                         "Transaction size increased by >10x within 24h. First: $" + firstAmount + ", Last: $" + lastTx, 75.0);
             }
-        }
-    }
-
-    private void checkRateManipulation(UserRiskProfile profile, TradeSettledEvent event) {
-        String rateKey = "rate:" + event.getFromCurrency() + ":" + event.getToCurrency();
-        String cachedRateStr = redisTemplate.opsForValue().get(rateKey);
-        
-        if (cachedRateStr == null) {
-            log.warn("Rate missing in Redis for {}, skipping rate check.", rateKey);
-            return;
-        }
-
-        try {
-            BigDecimal marketRate = new BigDecimal(cachedRateStr);
-            BigDecimal tradeRate = event.getTradeRate();
-            
-            BigDecimal lowerBound = marketRate.multiply(new BigDecimal("0.90"));
-            BigDecimal upperBound = marketRate.multiply(new BigDecimal("1.10"));
-            
-            if (tradeRate.compareTo(lowerBound) < 0 || tradeRate.compareTo(upperBound) > 0) {
-                triggerAlert(profile, "WASH_TRADING", "HIGH", 
-                        "Trade execution rate deviates >10% from market rate. Market: " + marketRate + ", Trade: " + tradeRate, 75.0);
-            }
-        } catch (Exception e) {
-            log.error("Failed to parse cached rate: {}", e.getMessage());
         }
     }
 

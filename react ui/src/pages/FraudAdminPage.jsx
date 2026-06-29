@@ -13,7 +13,6 @@ const THREAT_META = {
   SUSPICIOUS_LOGIN: { label: 'Suspicious Login',    color: '#94a3b8', bg: 'rgba(148,163,184,0.10)', icon: 'SL', desc: 'Login from unknown device or location' },
   STRUCTURING:      { label: 'Structuring',         color: '#ef4444', bg: 'rgba(239,68,68,0.12)',   icon: 'ST', desc: 'Multiple transactions just below reporting threshold' },
   ACCOUNT_TAKEOVER: { label: 'Account Takeover',    color: '#ef4444', bg: 'rgba(239,68,68,0.14)',   icon: 'AT', desc: 'Credential change after suspicious login pattern' },
-  WASH_TRADING:     { label: 'Wash Trading',        color: '#818cf8', bg: 'rgba(129,140,248,0.10)', icon: 'WT', desc: 'Circular trades between related accounts detected' },
 };
 
 const getMeta = (triggerEvent) => THREAT_META[triggerEvent] || {

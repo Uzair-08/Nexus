@@ -111,10 +111,11 @@ export default function Sidebar({ isOpen, onClose }) {
         <div style={{ padding: '20px 16px 16px', borderBottom: `1px solid ${BORDER}` }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div style={{ width: 32, height: 32, borderRadius: 8, background: Y, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 0 16px rgba(252,213,53,0.45), 0 0 32px rgba(252,213,53,0.15)' }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="#0c1016">
-                {isAdmin
-                  ? <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                  : <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>}
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <line x1="12" y1="12" x2="12" y2="3.5" stroke="#0c1016" strokeWidth="2.2" strokeLinecap="round"/>
+                <line x1="12" y1="12" x2="19.8" y2="16.5" stroke="#0c1016" strokeWidth="2.2" strokeLinecap="round"/>
+                <line x1="12" y1="12" x2="4.2" y2="16.5" stroke="#0c1016" strokeWidth="2.2" strokeLinecap="round"/>
+                <circle cx="12" cy="12" r="2.8" fill="#0c1016"/>
               </svg>
             </div>
             <div>

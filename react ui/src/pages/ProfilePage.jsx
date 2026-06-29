@@ -22,6 +22,7 @@ export default function ProfilePage() {
   const [qrUrl, setQrUrl] = useState('');
   const [twoFaOtp, setTwoFaOtp] = useState('');
   const [showTwoFaModal, setShowTwoFaModal] = useState(false);
+  const [kycUploading, setKycUploading] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -153,6 +154,57 @@ export default function ProfilePage() {
                 </div>
               </div>
             </div>
+
+            {/* KYC Status */}
+            {(() => {
+              const status = user?.kycStatus || 'NONE';
+              const cfg = {
+                NONE:     { label: 'Not Verified',   color: '#94a3b8', bg: 'rgba(148,163,184,0.08)', border: 'rgba(148,163,184,0.2)', icon: '○', hint: 'Submit identity documents to unlock higher limits.' },
+                PENDING:  { label: 'Under Review',   color: '#fcd535', bg: 'rgba(252,213,53,0.08)',  border: 'rgba(252,213,53,0.25)', icon: '◑', hint: 'Your documents have been submitted and are being reviewed.' },
+                VERIFIED: { label: 'Verified',       color: '#22d3a5', bg: 'rgba(34,211,165,0.08)', border: 'rgba(34,211,165,0.25)', icon: '✓', hint: 'Your identity has been verified. Full platform access granted.' },
+                REJECTED: { label: 'Rejected',       color: '#ef4444', bg: 'rgba(239,68,68,0.08)',  border: 'rgba(239,68,68,0.25)',  icon: '✕', hint: user?.kycRejectionReason || 'Verification failed. Please contact support.' },
+              }[status] || { label: status, color: '#94a3b8', bg: 'rgba(148,163,184,0.08)', border: 'rgba(148,163,184,0.2)', icon: '?', hint: '' };
+              const canUpload = status === 'NONE' || status === 'REJECTED';
+              const handleKycUpload = async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                setKycUploading(true);
+                try {
+                  const data = await api.uploadKyc(file);
+                  updateUser({ ...user, kycStatus: 'PENDING' });
+                  toast.success('Document submitted — under review');
+                } catch (err) {
+                  toast.error(err.message || 'Upload failed');
+                } finally {
+                  setKycUploading(false);
+                  e.target.value = '';
+                }
+              };
+              return (
+                <div className="p-6 md:p-8 rounded-2xl bg-[#141b27]" style={{ border: `1px solid ${cfg.border}` }}>
+                  <h3 className="text-lg font-bold text-main mb-4">KYC Verification</h3>
+                  <div className="flex items-center gap-4 p-4 rounded-xl" style={{ background: cfg.bg, border: `1px solid ${cfg.border}` }}>
+                    <div className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg flex-shrink-0" style={{ background: `${cfg.color}22`, color: cfg.color, border: `1px solid ${cfg.color}44` }}>
+                      {cfg.icon}
+                    </div>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="font-bold text-sm" style={{ color: cfg.color }}>{cfg.label}</span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-widest" style={{ background: `${cfg.color}22`, color: cfg.color }}>{status}</span>
+                      </div>
+                      <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{cfg.hint}</p>
+                    </div>
+                    {canUpload && (
+                      <label className={`shrink-0 px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer transition-all ${kycUploading ? 'opacity-50 pointer-events-none' : ''}`}
+                             style={{ background: `${cfg.color}22`, color: cfg.color, border: `1px solid ${cfg.color}44` }}>
+                        {kycUploading ? 'Uploading…' : status === 'REJECTED' ? 'Re-upload' : 'Upload Document'}
+                        <input type="file" accept="image/*,.pdf" className="hidden" onChange={handleKycUpload} disabled={kycUploading} />
+                      </label>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Edit Profile */}
             <div className="p-6 md:p-8 rounded-2xl bg-[#141b27] border border-[#1e2a3a]">
